@@ -1,5 +1,7 @@
 package com.ecommerce.backend.service;
 
+import com.ecommerce.backend.dto.ProductoUpdateRequest;
+import com.ecommerce.backend.entity.Categoria;
 import com.ecommerce.backend.entity.Producto;
 import com.ecommerce.backend.repository.ProductoRepository;
 import org.springframework.stereotype.Service;
@@ -82,41 +84,47 @@ public class ProductoService {
     }
 
     // 🔹 MODIFICAR
-    public Producto modificar(Integer id, Producto producto){
-
+    public Producto modificarDesdeRequest(Integer id, ProductoUpdateRequest request) {
         Producto existente = productoRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Producto no encontrado"));
+                .orElseThrow(() -> new IllegalArgumentException("Producto no encontrado"));
 
-        // ✅ VALIDAR CÓDIGO SI CAMBIA
-        if(!existente.getCodigo().equals(producto.getCodigo()) &&
-                productoRepository.existsByCodigo(producto.getCodigo())){
-            throw new RuntimeException("El código ya existe");
+        if (request.getCodigo() == null || request.getCodigo().isBlank()) {
+            throw new IllegalArgumentException("El código es obligatorio");
         }
 
-        // ✅ VALIDACIONES
-        if (producto.getPrecioReducido().compareTo(producto.getPrecioOriginal()) >= 0) {
-            throw new RuntimeException("El precio reducido debe ser menor al original");
+        if (!existente.getCodigo().equals(request.getCodigo())
+                && productoRepository.existsByCodigo(request.getCodigo())) {
+            throw new IllegalArgumentException("El código ya existe");
         }
 
-        if (producto.getStock() < 0) {
-            throw new RuntimeException("El stock no puede ser negativo");
+        if (request.getPrecioReducido() == null || request.getPrecioOriginal() == null
+                || request.getPrecioReducido().compareTo(request.getPrecioOriginal()) >= 0) {
+            throw new IllegalArgumentException("El precio reducido debe ser menor al original");
         }
 
-        if (producto.getFechaVencimiento().isBefore(LocalDate.now())) {
-            throw new RuntimeException("El producto no puede estar vencido");
+        if (request.getStock() == null || request.getStock() < 0) {
+            throw new IllegalArgumentException("El stock no puede ser negativo");
         }
 
-        // 🔹 SETEO
-        existente.setCodigo(producto.getCodigo());
-        existente.setNombre(producto.getNombre());
-        existente.setDescripcion(producto.getDescripcion());
-        existente.setPrecioOriginal(producto.getPrecioOriginal());
-        existente.setPrecioReducido(producto.getPrecioReducido());
-        existente.setFechaVencimiento(producto.getFechaVencimiento());
-        existente.setStock(producto.getStock());
-        existente.setUnidadVenta(producto.getUnidadVenta());
-        existente.setCategoria(producto.getCategoria());
-        existente.setVendedor(producto.getVendedor());
+        if (request.getFechaVencimiento() == null
+                || request.getFechaVencimiento().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha de vencimiento debe ser igual o posterior a hoy");
+        }
+
+        existente.setCodigo(request.getCodigo());
+        existente.setNombre(request.getNombre());
+        existente.setDescripcion(request.getDescripcion());
+        existente.setPrecioOriginal(request.getPrecioOriginal());
+        existente.setPrecioReducido(request.getPrecioReducido());
+        existente.setFechaVencimiento(request.getFechaVencimiento());
+        existente.setStock(request.getStock());
+        existente.setUnidadVenta(request.getUnidadVenta());
+
+        if (request.getCategoriaId() != null) {
+            Categoria categoria = new Categoria();
+            categoria.setId(request.getCategoriaId());
+            existente.setCategoria(categoria);
+        }
 
         return productoRepository.save(existente);
     }

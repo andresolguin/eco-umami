@@ -6,6 +6,7 @@ import com.ecommerce.backend.entity.Categoria;
 import com.ecommerce.backend.entity.Producto;
 import com.ecommerce.backend.entity.Usuario;
 import com.ecommerce.backend.service.ProductoService;
+import com.ecommerce.backend.dto.ProductoUpdateRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -183,8 +184,28 @@ public class ProductoController {
 
     // 🔹 MODIFICAR
     @PutMapping("/{id}")
-    public Producto modificar(@PathVariable Integer id, @RequestBody Producto producto){
-        return productoService.modificar(id, producto);
+    public ResponseEntity<ProductoResponse> modificar(
+            @PathVariable Integer id,
+            @RequestBody ProductoUpdateRequest request) {
+
+        Producto actualizado = productoService.modificarDesdeRequest(id, request);
+
+        ProductoResponse response = ProductoResponse.builder()
+                .id(actualizado.getId())
+                .codigo(actualizado.getCodigo())
+                .nombre(actualizado.getNombre())
+                .descripcion(actualizado.getDescripcion())
+                .precioOriginal(actualizado.getPrecioOriginal())
+                .precioReducido(actualizado.getPrecioReducido())
+                .fechaVencimiento(actualizado.getFechaVencimiento())
+                .stock(actualizado.getStock())
+                .unidadVenta(actualizado.getUnidadVenta())
+                .estado(actualizado.getEstado())
+                .categoriaId(actualizado.getCategoria() != null ? actualizado.getCategoria().getId() : null)
+                .vendedorId(actualizado.getVendedor() != null ? actualizado.getVendedor().getId() : null)
+                .build();
+
+        return ResponseEntity.ok(response);
     }
 
     // 🔹 ELIMINACIÓN LÓGICA

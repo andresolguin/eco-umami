@@ -38,11 +38,13 @@ public class MenuNegocioActivity extends AppCompatActivity {
         });
 
         // PEDIDOS RECIBIDOS
-        btnPedidosRecibidos.setOnClickListener(v ->
-                Toast.makeText(MenuNegocioActivity.this,
-                        "Proximamente",
-                        Toast.LENGTH_SHORT).show()
-        );
+        btnPedidosRecibidos.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    MenuNegocioActivity.this,
+                    PedidosRecibidosActivity.class
+            );
+            startActivity(intent);
+        });
 
         // PERFIL
         btnPerfil.setOnClickListener(v ->
