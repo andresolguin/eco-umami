@@ -1,16 +1,15 @@
 package frgp.utn.edu.ar;
 
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.app.AlertDialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.content.Intent;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
@@ -21,7 +20,6 @@ import java.util.List;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
-
 
 public class MisProductosActivity extends AppCompatActivity {
 
@@ -38,7 +36,6 @@ public class MisProductosActivity extends AppCompatActivity {
 
         contenedorProductos = findViewById(R.id.contenedorProductos);
         txtMensaje = findViewById(R.id.txtMensaje);
-
         btnVolverMenu = findViewById(R.id.btnVolverMenu);
 
         btnVolverMenu.setOnClickListener(v -> {
@@ -53,6 +50,14 @@ public class MisProductosActivity extends AppCompatActivity {
         api = ApiClient.getClient().create(ProductoApi.class);
 
         cargarProductos();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (api != null) {
+            cargarProductos();
+        }
     }
 
     private void cargarProductos() {
@@ -86,7 +91,6 @@ public class MisProductosActivity extends AppCompatActivity {
 
                         productos.clear();
 
-                        // Solamente guardar los productos activos.
                         for (ProductoResponse p : response.body()) {
                             if (Boolean.TRUE.equals(p.getEstado())) {
                                 productos.add(p);
@@ -129,7 +133,6 @@ public class MisProductosActivity extends AppCompatActivity {
 
     private void agregarTarjeta(ProductoResponse producto) {
 
-        // Tarjeta principal.
         CardView tarjeta = new CardView(this);
         LinearLayout.LayoutParams parametrosTarjeta =
                 new LinearLayout.LayoutParams(
@@ -144,40 +147,32 @@ public class MisProductosActivity extends AppCompatActivity {
         tarjeta.setCardElevation(4);
         tarjeta.setCardBackgroundColor(Color.WHITE);
 
-        // Contenedor interno.
         LinearLayout contenido = new LinearLayout(this);
         contenido.setOrientation(LinearLayout.VERTICAL);
         contenido.setPadding(24, 20, 24, 20);
 
-        // Nombre.
         TextView nombre = new TextView(this);
         nombre.setText(producto.getNombre());
         nombre.setTextSize(19);
         nombre.setTextColor(Color.rgb(46, 125, 50));
         nombre.setTypeface(null, Typeface.BOLD);
-
         contenido.addView(nombre);
 
-        // Descripción.
         TextView descripcion = new TextView(this);
         descripcion.setText(producto.getDescripcion());
         descripcion.setTextSize(14);
         descripcion.setTextColor(Color.DKGRAY);
         descripcion.setPadding(0, 8, 0, 12);
-
         contenido.addView(descripcion);
 
-        // Precio original.
         TextView precioOriginal = new TextView(this);
         precioOriginal.setText(
                 "Precio original: $" + producto.getPrecioOriginal()
         );
         precioOriginal.setTextSize(14);
         precioOriginal.setTextColor(Color.GRAY);
-
         contenido.addView(precioOriginal);
 
-        // Precio reducido.
         TextView precioReducido = new TextView(this);
         precioReducido.setText(
                 "Precio de oferta: $" + producto.getPrecioReducido()
@@ -186,23 +181,66 @@ public class MisProductosActivity extends AppCompatActivity {
         precioReducido.setTextColor(Color.rgb(46, 125, 50));
         precioReducido.setTypeface(null, Typeface.BOLD);
         precioReducido.setPadding(0, 6, 0, 6);
-
         contenido.addView(precioReducido);
 
-        // Stock.
         TextView stock = new TextView(this);
         stock.setText("Stock disponible: " + producto.getStock());
         stock.setTextSize(14);
         stock.setTextColor(Color.DKGRAY);
-
         contenido.addView(stock);
+
+        // Botón para editar.
+        Button botonEditar = new Button(this);
+        botonEditar.setText("Editar");
+        botonEditar.setTextColor(Color.WHITE);
+        botonEditar.setBackgroundTintList(
+                ColorStateList.valueOf(
+                        Color.rgb(46, 125, 50)
+                )
+        );
+
+        LinearLayout.LayoutParams parametrosEditar =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+        parametrosEditar.setMargins(0, 14, 0, 0);
+        botonEditar.setLayoutParams(parametrosEditar);
+
+        botonEditar.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    MisProductosActivity.this,
+                    ModificarProductoActivity.class
+            );
+            intent.putExtra("productoId", producto.getId());
+            intent.putExtra("codigo", producto.getCodigo());
+            intent.putExtra("nombre", producto.getNombre());
+            intent.putExtra("descripcion", producto.getDescripcion());
+            intent.putExtra("precioOriginal",
+                    producto.getPrecioOriginal() != null
+                            ? producto.getPrecioOriginal().toPlainString() : "");
+            intent.putExtra("precioReducido",
+                    producto.getPrecioReducido() != null
+                            ? producto.getPrecioReducido().toPlainString() : "");
+            intent.putExtra("fechaVencimiento",
+                    producto.getFechaVencimiento() != null
+                            ? producto.getFechaVencimiento() : "");
+            intent.putExtra("stock",
+                    producto.getStock() != null ? producto.getStock() : 0);
+            intent.putExtra("unidadVenta", producto.getUnidadVenta());
+            intent.putExtra("categoriaId",
+                    producto.getCategoriaId() != null ? producto.getCategoriaId() : 1);
+            startActivity(intent);
+        });
+
+        contenido.addView(botonEditar);
 
         // Botón para dar de baja.
         Button botonBaja = new Button(this);
         botonBaja.setText("Dar de baja");
         botonBaja.setTextColor(Color.WHITE);
         botonBaja.setBackgroundTintList(
-                android.content.res.ColorStateList.valueOf(
+                ColorStateList.valueOf(
                         Color.rgb(198, 40, 40)
                 )
         );
@@ -212,13 +250,10 @@ public class MisProductosActivity extends AppCompatActivity {
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                 );
-
-        parametrosBoton.setMargins(0, 14, 0, 0);
+        parametrosBoton.setMargins(0, 10, 0, 0);
         botonBaja.setLayoutParams(parametrosBoton);
 
-        botonBaja.setOnClickListener(v ->
-                confirmarBaja(producto)
-        );
+        botonBaja.setOnClickListener(v -> confirmarBaja(producto));
 
         contenido.addView(botonBaja);
 
@@ -255,7 +290,6 @@ public class MisProductosActivity extends AppCompatActivity {
 
                             productos.remove(producto);
 
-                            // Eliminar todas las tarjetas y reconstruirlas.
                             contenedorProductos.removeAllViews();
 
                             for (ProductoResponse p : productos) {

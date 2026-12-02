@@ -7,6 +7,7 @@ import retrofit2.http.Body;
 import retrofit2.http.DELETE;
 import retrofit2.http.GET;
 import retrofit2.http.POST;
+import retrofit2.http.PUT;
 import retrofit2.http.Path;
 
 public interface ProductoApi {
@@ -25,7 +26,12 @@ public interface ProductoApi {
             @Path("idVendedor") Integer idVendedor
     );
 
+    @PUT("api/productos/{id}")
+    Call<ProductoResponse> modificarProducto(
+            @Path("id") Integer id,
+            @Body ProductoRequest producto
+    );
+
     @DELETE("api/productos/{id}")
     Call<Void> eliminarProducto(@Path("id") Integer id);
 }
-
